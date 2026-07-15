@@ -1,0 +1,19 @@
+# Phantom FS configuration
+mount:
+  default_point: /tmp/phantom
+  allow_other: false
+
+storage:
+  block_size: 4096          # files are split into 4 KB blocks internally
+
+# Placeholders for later phases (unused in Phase 1)
+antiforensic:
+  enable_mlock: true
+  disable_core_dumps: true
+
+crypto:
+  kdf_iterations: 100000
+
+stego:
+  carrier_dir: ./carrier_pool
+  bits_per_channel: 1
