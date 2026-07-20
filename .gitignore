@@ -7,3 +7,7 @@ venv/
 carrier_pool/*.png
 carrier_pool/*.bmp
 !carrier_pool/.gitkeep
+
+webapp/_vault/
+
+webapp/_vault/

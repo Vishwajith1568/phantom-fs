@@ -1,19 +1,23 @@
 # Phantom FS dependencies
+# Unpinned lower bounds so recent Python (e.g. 3.14) gets prebuilt wheels.
 
 # Phase 1 - FUSE filesystem
-fusepy==3.0.1
+fusepy>=3.0.1
 
-# Phase 3 - Crypto (used from Phase 3 onward)
-pycryptodome==3.20.0
+# Phase 3 - Crypto
+pycryptodome>=3.20
 
-# Phase 4 - Steganography (used from Phase 4 onward)
-Pillow==10.4.0
-numpy==2.1.1
-scipy==1.14.1
-piexif==1.1.3
+# Phase 4 - Steganography (installed when you reach Phase 4)
+Pillow>=10.4
+numpy>=2.1
+scipy>=1.14
+piexif>=1.1.3
 
 # Config
-PyYAML==6.0.2
+PyYAML>=6.0
 
 # Dev / testing
-pytest==8.3.3
+pytest>=8.3
+
+# Web dashboard
+Flask>=3.0

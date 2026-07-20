@@ -1,17 +1,14 @@
 """In-RAM filesystem engine.
 
-Everything lives in three dictionaries and nothing ever touches disk:
+Three dictionaries, nothing on disk:
 
-    inodes[ino]  -> attribute dict (mode, size, timestamps, nlink, uid, gid)
-    data[ino]    -> bytearray with the file's contents (regular files only)
-    tree[ino]    -> {child_name: child_ino}          (directories only)
+    inodes[ino]  -> attribute dict
+    data[ino]    -> bytearray with the file's contents
+    tree[ino]    -> {child_name: child_ino}
 
-Inode 1 is always the root directory. Paths are resolved by walking the tree
-from the root. The engine is thread-safe (FUSE is multi-threaded) via a single
-reentrant lock, which is more than adequate for Phase 1.
-
-The engine knows nothing about FUSE; it raises :class:`FSError` with a POSIX
-errno on failure so it can be exercised directly in unit tests.
+Phase 2 adds an optional AntiForensicGuard. When supplied, file data is mlock'd
+on allocation and securely zeroed before it is freed (unlink, truncate-shrink,
+rename-replace). With the default NullGuard, behaviour is identical to Phase 1.
 """
 
 import os
@@ -20,13 +17,14 @@ import time
 from threading import RLock
 
 from .errors import FSError
+from .antiforensic import NullGuard
 import errno
 
 ROOT_INO = 1
 
 
 class MemoryEngine:
-    def __init__(self, uid: int | None = None, gid: int | None = None):
+    def __init__(self, uid=None, gid=None, guard=None):
         self._lock = RLock()
         self.inodes: dict[int, dict] = {}
         self.data: dict[int, bytearray] = {}
@@ -34,25 +32,18 @@ class MemoryEngine:
         self._next_ino = ROOT_INO
         self._uid = os.getuid() if uid is None else uid
         self._gid = os.getgid() if gid is None else gid
+        self.guard = guard or NullGuard()
 
-        # Create the root directory.
         root = self._alloc_ino()  # == ROOT_INO
         now = time.time()
         self.inodes[root] = {
             "st_mode": stat.S_IFDIR | 0o755,
-            "st_nlink": 2,
-            "st_size": 0,
-            "st_ctime": now,
-            "st_mtime": now,
-            "st_atime": now,
-            "st_uid": self._uid,
-            "st_gid": self._gid,
+            "st_nlink": 2, "st_size": 0,
+            "st_ctime": now, "st_mtime": now, "st_atime": now,
+            "st_uid": self._uid, "st_gid": self._gid,
         }
         self.tree[root] = {}
 
-    # ------------------------------------------------------------------ #
-    # Internal helpers
-    # ------------------------------------------------------------------ #
     def _alloc_ino(self) -> int:
         ino = self._next_ino
         self._next_ino += 1
@@ -60,11 +51,9 @@ class MemoryEngine:
 
     @staticmethod
     def _components(path: str) -> list[str]:
-        """Split an absolute path into its non-empty components."""
         return [p for p in path.split("/") if p]
 
     def _resolve(self, path: str) -> int:
-        """Return the inode number for ``path`` or raise FSError(ENOENT)."""
         ino = ROOT_INO
         for name in self._components(path):
             node = self.inodes[ino]
@@ -76,8 +65,7 @@ class MemoryEngine:
             ino = children[name]
         return ino
 
-    def _resolve_parent(self, path: str) -> tuple[int, str]:
-        """Return (parent_ino, basename) for ``path``."""
+    def _resolve_parent(self, path: str):
         comps = self._components(path)
         if not comps:
             raise FSError(errno.EINVAL, "cannot operate on root")
@@ -94,14 +82,9 @@ class MemoryEngine:
             node["st_mtime"] = now
             node["st_ctime"] = now
 
-    # ------------------------------------------------------------------ #
-    # Metadata operations
-    # ------------------------------------------------------------------ #
     def getattr(self, path: str) -> dict:
         with self._lock:
-            ino = self._resolve(path)
-            # Return a copy so callers can't mutate our state.
-            return dict(self.inodes[ino])
+            return dict(self.inodes[self._resolve(path)])
 
     def readdir(self, path: str) -> list[str]:
         with self._lock:
@@ -115,23 +98,18 @@ class MemoryEngine:
         with self._lock:
             ino = self._resolve(path)
             node = self.inodes[ino]
-            # preserve file type bits, replace permission bits
             node["st_mode"] = (node["st_mode"] & 0o170000) | (mode & 0o7777)
             self._touch(ino, mtime=True)
 
-    def utimens(self, path: str, times: tuple[float, float] | None = None):
+    def utimens(self, path: str, times=None):
         with self._lock:
-            ino = self._resolve(path)
-            node = self.inodes[ino]
+            node = self.inodes[self._resolve(path)]
             if times is None:
                 now = time.time()
                 node["st_atime"] = node["st_mtime"] = now
             else:
                 node["st_atime"], node["st_mtime"] = times
 
-    # ------------------------------------------------------------------ #
-    # File operations
-    # ------------------------------------------------------------------ #
     def create(self, path: str, mode: int) -> int:
         with self._lock:
             parent, name = self._resolve_parent(path)
@@ -141,13 +119,9 @@ class MemoryEngine:
             now = time.time()
             self.inodes[ino] = {
                 "st_mode": stat.S_IFREG | (mode & 0o7777),
-                "st_nlink": 1,
-                "st_size": 0,
-                "st_ctime": now,
-                "st_mtime": now,
-                "st_atime": now,
-                "st_uid": self._uid,
-                "st_gid": self._gid,
+                "st_nlink": 1, "st_size": 0,
+                "st_ctime": now, "st_mtime": now, "st_atime": now,
+                "st_uid": self._uid, "st_gid": self._gid,
             }
             self.data[ino] = bytearray()
             self.tree[parent][name] = ino
@@ -167,8 +141,7 @@ class MemoryEngine:
             if stat.S_ISDIR(self.inodes[ino]["st_mode"]):
                 raise FSError(errno.EISDIR, path)
             self._touch(ino)
-            buf = self.data[ino]
-            return bytes(buf[offset: offset + size])
+            return bytes(self.data[ino][offset: offset + size])
 
     def write(self, path: str, buf: bytes, offset: int) -> int:
         with self._lock:
@@ -176,11 +149,11 @@ class MemoryEngine:
             if stat.S_ISDIR(self.inodes[ino]["st_mode"]):
                 raise FSError(errno.EISDIR, path)
             data = self.data[ino]
-            # Zero-fill any gap if writing past the current end (sparse write).
             if offset > len(data):
                 data.extend(b"\x00" * (offset - len(data)))
             data[offset: offset + len(buf)] = buf
             self.inodes[ino]["st_size"] = len(data)
+            self.guard.lock(data)          # (re)pin possibly-reallocated buffer
             self._touch(ino, mtime=True)
             return len(buf)
 
@@ -193,9 +166,11 @@ class MemoryEngine:
                 raise FSError(errno.EINVAL, path)
             data = self.data[ino]
             if length < len(data):
+                self.guard.wipe_tail(data, length)   # scrub discarded bytes
                 del data[length:]
             else:
                 data.extend(b"\x00" * (length - len(data)))
+                self.guard.lock(data)
             self.inodes[ino]["st_size"] = length
             self._touch(ino, mtime=True)
 
@@ -213,14 +188,14 @@ class MemoryEngine:
             self._touch(parent, mtime=True)
 
     def _free_inode(self, ino: int):
-        """Drop an inode and its data. (Phase 2 will securely wipe here.)"""
+        """Securely wipe file data, then drop the inode."""
+        buf = self.data.get(ino)
+        if buf is not None:
+            self.guard.wipe(buf)
         self.inodes.pop(ino, None)
         self.data.pop(ino, None)
         self.tree.pop(ino, None)
 
-    # ------------------------------------------------------------------ #
-    # Directory operations
-    # ------------------------------------------------------------------ #
     def mkdir(self, path: str, mode: int):
         with self._lock:
             parent, name = self._resolve_parent(path)
@@ -230,13 +205,9 @@ class MemoryEngine:
             now = time.time()
             self.inodes[ino] = {
                 "st_mode": stat.S_IFDIR | (mode & 0o7777),
-                "st_nlink": 2,
-                "st_size": 0,
-                "st_ctime": now,
-                "st_mtime": now,
-                "st_atime": now,
-                "st_uid": self._uid,
-                "st_gid": self._gid,
+                "st_nlink": 2, "st_size": 0,
+                "st_ctime": now, "st_mtime": now, "st_atime": now,
+                "st_uid": self._uid, "st_gid": self._gid,
             }
             self.tree[ino] = {}
             self.tree[parent][name] = ino
@@ -265,10 +236,8 @@ class MemoryEngine:
             if old_name not in self.tree[old_parent]:
                 raise FSError(errno.ENOENT, old)
             ino = self.tree[old_parent][old_name]
-
             new_parent, new_name = self._resolve_parent(new)
 
-            # If the destination exists, POSIX requires atomic replacement.
             if new_name in self.tree[new_parent]:
                 dst = self.tree[new_parent][new_name]
                 src_is_dir = stat.S_ISDIR(self.inodes[ino]["st_mode"])
@@ -279,7 +248,7 @@ class MemoryEngine:
                     raise FSError(errno.ENOTDIR, new)
                 if dst_is_dir and self.tree[dst]:
                     raise FSError(errno.ENOTEMPTY, new)
-                self._free_inode(dst)
+                self._free_inode(dst)      # securely wipes the replaced file
 
             was_dir = stat.S_ISDIR(self.inodes[ino]["st_mode"])
             del self.tree[old_parent][old_name]
@@ -290,18 +259,23 @@ class MemoryEngine:
             self._touch(old_parent, mtime=True)
             self._touch(new_parent, mtime=True)
 
-    # ------------------------------------------------------------------ #
-    # Filesystem stats
-    # ------------------------------------------------------------------ #
+    def wipe_all(self):
+        """Zero every file buffer (used by the SIGUSR1 panic handler)."""
+        with self._lock:
+            for buf in self.data.values():
+                self.guard.wipe(buf)
+            self.data.clear()
+            self.inodes.clear()
+            self.tree.clear()
+
     def statfs(self) -> dict:
         with self._lock:
             used = sum(len(b) for b in self.data.values())
             block = 4096
-            total_blocks = (1 << 30) // block  # advertise a 1 GiB RAM budget
+            total_blocks = (1 << 30) // block
             used_blocks = (used + block - 1) // block
             return {
-                "f_bsize": block,
-                "f_frsize": block,
+                "f_bsize": block, "f_frsize": block,
                 "f_blocks": total_blocks,
                 "f_bfree": total_blocks - used_blocks,
                 "f_bavail": total_blocks - used_blocks,

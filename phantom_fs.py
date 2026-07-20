@@ -1,17 +1,10 @@
 #!/usr/bin/env python3
 """Phantom FS entry point.
 
-Phase 1: mount an in-RAM filesystem. Later phases wire in anti-forensic
-hardening (--secure), encryption + steganographic persistence (--persistent),
-so the CLI already reserves those flags even though they are inert for now.
-
-Example
--------
-    mkdir -p /tmp/phantom
-    python3 phantom_fs.py /tmp/phantom
-    echo hello > /tmp/phantom/test.txt
-    cat /tmp/phantom/test.txt          # -> hello
-    fusermount -u /tmp/phantom         # everything vanishes
+Phase 1: mount an in-RAM filesystem.
+Phase 2: ``--secure`` activates the anti-forensic guard.
+Phase 5: ``--persistent`` restores the filesystem from encrypted carrier images
+         on mount and persists it back on unmount.
 """
 
 import argparse
@@ -25,14 +18,9 @@ def parse_args(argv=None):
         description="Phantom FS - an in-memory, anti-forensic FUSE filesystem.",
     )
     p.add_argument("mountpoint", help="directory to mount the filesystem on")
-    p.add_argument("--foreground", "-f", action="store_true",
-                   help="run in the foreground (do not daemonize)")
-    p.add_argument("--debug", action="store_true",
-                   help="enable FUSE debug logging")
+    p.add_argument("--debug", action="store_true", help="FUSE debug logging")
     p.add_argument("--allow-other", action="store_true",
                    help="allow other users to access the mount")
-
-    # Reserved for later phases (accepted but inert in Phase 1).
     p.add_argument("--secure", action="store_true",
                    help="[Phase 2] enable anti-forensic memory protections")
     p.add_argument("--persistent", action="store_true",
@@ -40,33 +28,75 @@ def parse_args(argv=None):
     p.add_argument("--carrier-dir", default="./carrier_pool",
                    help="[Phase 5] directory of carrier images")
     p.add_argument("--passphrase", default=None,
-                   help="[Phase 3] passphrase for encryption")
+                   help="[Phase 3/5] passphrase for encryption + persistence")
     return p.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv)
 
-    if args.secure or args.persistent:
-        print("[phantom] --secure/--persistent are not active until later "
-              "phases; mounting a plain in-RAM filesystem.", file=sys.stderr)
-
     if not os.path.isdir(args.mountpoint):
         print(f"[phantom] mountpoint '{args.mountpoint}' is not a directory",
               file=sys.stderr)
         return 1
 
-    # Imported here so `parse_args`/`main` stay importable without libfuse
-    # (the test suite exercises the engine directly and never mounts).
     from fuse import FUSE
+    from phantom.memory_engine import MemoryEngine
     from phantom.fuse_ops import PhantomOperations
+    from phantom.antiforensic import AntiForensicGuard
 
-    print(f"[phantom] mounting in-RAM filesystem at {args.mountpoint}")
+    if args.secure:
+        guard = AntiForensicGuard(enabled=True, verbose=True)
+        guard.harden()
+        engine = MemoryEngine(guard=guard)
+        guard.install_panic_handler(engine.wipe_all)
+        print("[phantom] anti-forensic guard ENABLED "
+              "(mlock, no core dumps, secure wipe, SIGUSR1 panic)")
+        print(f"[phantom] emergency wipe:  kill -USR1 {os.getpid()}")
+    else:
+        engine = MemoryEngine()
+
+    on_destroy = None
+    if args.persistent:
+        if not args.passphrase:
+            print("[phantom] --persistent requires --passphrase", file=sys.stderr)
+            return 1
+        from phantom import persistence
+
+        carrier_dir = args.carrier_dir
+        os.makedirs(carrier_dir, exist_ok=True)
+
+        restored_from = persistence.scan_and_restore(
+            engine, carrier_dir, args.passphrase)
+        if restored_from:
+            print(f"[phantom] restored filesystem from {restored_from}")
+        else:
+            print("[phantom] no existing snapshot found - starting empty")
+
+        target = persistence.pick_carrier(carrier_dir)
+        if target is None:
+            print(f"[phantom] no carrier image in {carrier_dir}; add a PNG "
+                  "(e.g. python scripts/make_carrier.py) before persisting.",
+                  file=sys.stderr)
+            return 1
+
+        def on_destroy():
+            try:
+                persistence.save_snapshot(engine, target, target, args.passphrase)
+                print(f"\n[phantom] snapshot persisted to {target}")
+            except Exception as exc:                 # noqa: BLE001
+                print(f"[phantom] persist failed: {exc}", file=sys.stderr)
+
+        print(f"[phantom] persistent mode: carrier={target}")
+
+    print(f"[phantom] mounting at {args.mountpoint}"
+          f"{' (secure)' if args.secure else ''}"
+          f"{' (persistent)' if args.persistent else ''}")
     print("[phantom] unmount with:  fusermount -u " + args.mountpoint)
     FUSE(
-        PhantomOperations(),
+        PhantomOperations(engine, on_destroy=on_destroy),
         args.mountpoint,
-        foreground=True,          # keep the RAM store alive with the process
+        foreground=True,
         allow_other=args.allow_other,
         debug=args.debug,
         nothreads=False,

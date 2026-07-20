@@ -1,9 +1,5 @@
-"""FUSE handler layer.
-
-Thin adapter that translates libfuse callbacks into calls on
-:class:`~phantom.memory_engine.MemoryEngine`. Its only real job is mapping our
-:class:`FSError` (POSIX errno) into ``fuse.FuseOSError`` at the boundary, so the
-engine itself stays free of any FUSE dependency and remains unit-testable.
+"""FUSE handler layer - translates libfuse callbacks to the engine and maps
+FSError (POSIX errno) into fuse.FuseOSError at the boundary.
 """
 
 from __future__ import annotations
@@ -17,23 +13,25 @@ from .errors import FSError
 
 
 def _translate(method):
-    """Turn FSError raised by the engine into the FuseOSError FUSE expects."""
-
     @functools.wraps(method)
     def wrapper(*args, **kwargs):
         try:
             return method(*args, **kwargs)
         except FSError as exc:
             raise FuseOSError(exc.errno)
-
     return wrapper
 
 
 class PhantomOperations(LoggingMixIn, Operations):
-    def __init__(self, engine: MemoryEngine | None = None):
+    def __init__(self, engine: MemoryEngine | None = None, on_destroy=None):
         self.engine = engine or MemoryEngine()
+        self._on_destroy = on_destroy
 
-    # --- metadata ---------------------------------------------------- #
+    def destroy(self, path):
+        # Called by FUSE at unmount - our chance to persist before exit.
+        if self._on_destroy is not None:
+            self._on_destroy()
+
     @_translate
     def getattr(self, path, fh=None):
         return self.engine.getattr(path)
@@ -44,20 +42,16 @@ class PhantomOperations(LoggingMixIn, Operations):
 
     @_translate
     def chmod(self, path, mode):
-        self.engine.chmod(path, mode)
-        return 0
+        self.engine.chmod(path, mode); return 0
 
     @_translate
     def chown(self, path, uid, gid):
-        # Ownership is a no-op in a single-user RAM filesystem.
         return 0
 
     @_translate
     def utimens(self, path, times=None):
-        self.engine.utimens(path, times)
-        return 0
+        self.engine.utimens(path, times); return 0
 
-    # --- files ------------------------------------------------------- #
     @_translate
     def create(self, path, mode, fi=None):
         return self.engine.create(path, mode)
@@ -76,31 +70,24 @@ class PhantomOperations(LoggingMixIn, Operations):
 
     @_translate
     def truncate(self, path, length, fh=None):
-        self.engine.truncate(path, length)
-        return 0
+        self.engine.truncate(path, length); return 0
 
     @_translate
     def unlink(self, path):
-        self.engine.unlink(path)
-        return 0
+        self.engine.unlink(path); return 0
 
-    # --- directories ------------------------------------------------- #
     @_translate
     def mkdir(self, path, mode):
-        self.engine.mkdir(path, mode)
-        return 0
+        self.engine.mkdir(path, mode); return 0
 
     @_translate
     def rmdir(self, path):
-        self.engine.rmdir(path)
-        return 0
+        self.engine.rmdir(path); return 0
 
     @_translate
     def rename(self, old, new):
-        self.engine.rename(old, new)
-        return 0
+        self.engine.rename(old, new); return 0
 
-    # --- fs ---------------------------------------------------------- #
     @_translate
     def statfs(self, path):
         return self.engine.statfs()
