@@ -1,0 +1,13 @@
+# Render Blueprint for Phantom FS dashboard
+# Runs the Flask webapp as ONE persistent process so the in-memory
+# filesystem state stays consistent (do not raise the worker count).
+services:
+  - type: web
+    name: phantom-fs
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --chdir webapp app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
