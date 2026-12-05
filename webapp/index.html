@@ -13,9 +13,36 @@
     --green:#2f7a55; --green-soft:#e8f3ec;
     --red:#b23c34; --red-soft:#f8eae8;
     --amber:#9a6a15;
+    --field:#ffffff; --on-accent:#ffffff; --track-off:#dcd8cf;
+    --edge-green:#cfe6d8; --edge-red:#e4c7c3; --edge-red2:#e9cdc9;
     --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  /* Dark theme — follows the device setting unless the user forces a theme */
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+    --paper:#1b1917; --card:#242120; --card-2:#2b2826;
+    --ink:#efeae2; --ink-2:#b5afa5; --ink-3:#8a847a;
+    --line:#35312e; --line-2:#453f3b;
+    --accent:#89aede; --accent-2:#9cbce6; --accent-soft:#263347;
+    --green:#6cc091; --green-soft:#1c3025;
+    --red:#e58a81; --red-soft:#3a2420;
+    --amber:#d2aa5c;
+    --field:#2b2826; --on-accent:#141f2b; --track-off:#4a443f;
+    --edge-green:#2f4a39; --edge-red:#5c3c37; --edge-red2:#5c3c37;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#1b1917; --card:#242120; --card-2:#2b2826;
+    --ink:#efeae2; --ink-2:#b5afa5; --ink-3:#8a847a;
+    --line:#35312e; --line-2:#453f3b;
+    --accent:#89aede; --accent-2:#9cbce6; --accent-soft:#263347;
+    --green:#6cc091; --green-soft:#1c3025;
+    --red:#e58a81; --red-soft:#3a2420;
+    --amber:#d2aa5c;
+    --field:#2b2826; --on-accent:#141f2b; --track-off:#4a443f;
+    --edge-green:#2f4a39; --edge-red:#5c3c37; --edge-red2:#5c3c37;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -34,6 +61,32 @@
     font-variant-numeric:tabular-nums}
   .status b{color:var(--ink); font-weight:600}
   .status .g-on{color:var(--green)} .status .g-off{color:var(--ink-3)}
+  .theme-btn{align-self:center; font-size:12px; font-weight:600; padding:5px 12px; border-radius:999px;
+    border:1px solid var(--line-2); background:var(--field); color:var(--ink-2); cursor:pointer; white-space:nowrap}
+  .theme-btn:hover{border-color:var(--ink-3); color:var(--ink)}
+  .locked-note{color:var(--ink-3); font-size:13px; padding:16px 2px; text-align:center; line-height:1.5}
+  /* Tier 3: guided demo */
+  .demo-ov{position:fixed; inset:0; pointer-events:none; z-index:90; display:none}
+  .demo-ov.show{display:block}
+  .demo-box{pointer-events:auto; position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+    width:min(540px,92vw); background:var(--card); border:1px solid var(--line-2); border-radius:12px;
+    box-shadow:0 18px 50px rgba(0,0,0,.34); padding:16px 18px; animation:rise .2s ease}
+  .demo-step{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--accent)}
+  .demo-title{font-family:var(--serif); font-weight:600; font-size:17px; margin:3px 0 7px}
+  .demo-text{font-size:13.5px; color:var(--ink-2); line-height:1.55}
+  .demo-prog{height:4px; background:var(--line); border-radius:999px; margin-top:12px; overflow:hidden}
+  .demo-prog span{display:block; height:100%; background:var(--accent); transition:width .25s}
+  .demo-actions{display:flex; justify-content:flex-end; gap:9px; margin-top:13px}
+  .demo-hl{outline:3px solid var(--accent) !important; outline-offset:3px; border-radius:9px;
+    box-shadow:0 0 0 6px var(--accent-soft); transition:outline .2s, box-shadow .2s}
+  /* Tier 2: status pill */
+  .status .pill{display:inline-flex; align-items:center; gap:6px; padding:3px 10px;
+    border-radius:999px; font-size:12px; font-weight:600; border:1px solid; vertical-align:1px}
+  .status .pill .dot{width:7px; height:7px; border-radius:50%}
+  .status .pill.locked{color:var(--green); background:var(--green-soft); border-color:var(--edge-green)}
+  .status .pill.locked .dot{background:var(--green)}
+  .status .pill.unlocked{color:var(--ink-3); background:var(--card-2); border-color:var(--line)}
+  .status .pill.unlocked .dot{background:var(--ink-3)}
 
   .grid{display:grid; grid-template-columns:1.15fr .85fr; gap:22px; align-items:start}
   @media(max-width:840px){.grid{grid-template-columns:1fr}}
@@ -48,7 +101,7 @@
 
   label.lbl{display:block; font-size:12px; font-weight:600; color:var(--ink-2); margin:0 0 6px}
   input[type=text],input[type=password],textarea,select{
-    width:100%; background:#fff; border:1px solid var(--line-2); color:var(--ink);
+    width:100%; background:var(--field); border:1px solid var(--line-2); color:var(--ink);
     border-radius:7px; padding:9px 11px; font-size:13.5px; font-family:var(--sans);
     outline:none; transition:border-color .14s, box-shadow .14s}
   textarea{font-family:var(--mono); font-size:12.5px; min-height:66px; resize:vertical}
@@ -58,13 +111,13 @@
   .row{display:flex; gap:9px}
 
   button{font-family:var(--sans); font-size:13.5px; font-weight:560; cursor:pointer;
-    border-radius:7px; padding:9px 15px; border:1px solid var(--line-2); background:#fff;
+    border-radius:7px; padding:9px 15px; border:1px solid var(--line-2); background:var(--field);
     color:var(--ink); transition:background .14s, border-color .14s, transform .05s}
   button:hover{background:var(--card-2); border-color:var(--ink-3)}
   button:active{transform:translateY(1px)}
-  .primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .primary{background:var(--accent); border-color:var(--accent); color:var(--on-accent)}
   .primary:hover{background:var(--accent-2); border-color:var(--accent-2)}
-  .danger{color:var(--red); border-color:#e4c7c3}
+  .danger{color:var(--red); border-color:var(--edge-red)}
   .danger:hover{background:var(--red-soft); border-color:var(--red)}
 
   .tree{margin-top:4px}
@@ -85,11 +138,12 @@
 
   .guardrow{display:flex; align-items:center; justify-content:space-between; gap:14px}
   .switch{display:flex; align-items:center; gap:11px}
-  .track{width:40px;height:22px;border-radius:999px;background:#dcd8cf;
+  .track{width:40px;height:22px;border-radius:999px;background:var(--track-off);
     position:relative; cursor:pointer; transition:background .18s}
   .track .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
     background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:left .18s}
   .track.on{background:var(--accent)} .track.on .knob{left:20px}
+  .track.disabled{opacity:.4; cursor:not-allowed}
   .switch .st{font-weight:600} .switch .sub{color:var(--ink-3); font-size:12px}
 
   .caps{margin-top:16px; border-top:1px solid var(--line); padding-top:14px;
@@ -104,7 +158,7 @@
   .metrics{display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
     background:var(--line); border:1px solid var(--line); border-radius:8px;
     overflow:hidden; margin-top:15px}
-  .metric{background:#fff; padding:12px 13px}
+  .metric{background:var(--field); padding:12px 13px}
   .metric .n{font-family:var(--mono); font-size:17px; font-variant-numeric:tabular-nums}
   .metric .n.good{color:var(--green)} .metric .n.warn{color:var(--amber)}
   .metric .l{font-size:11px; color:var(--ink-3); margin-top:3px}
@@ -113,13 +167,26 @@
   .imgs img{width:100%;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--line-2);display:block}
   .imgs figcaption{font-size:12px;color:var(--ink-3);margin-top:6px}
   .verdict{margin-top:14px; padding:11px 14px; border-radius:8px; font-size:13.5px;
-    background:var(--green-soft); border:1px solid #cfe6d8; color:var(--green)}
-  .verdict.bad{background:var(--red-soft); border-color:#e9cdc9; color:var(--red)}
+    background:var(--green-soft); border:1px solid var(--edge-green); color:var(--green)}
+  .verdict.bad{background:var(--red-soft); border-color:var(--edge-red2); color:var(--red)}
+  /* Tier 2: detection before->after */
+  .metric .n.flow{font-size:14px; display:flex; align-items:center; gap:6px}
+  .metric .n.flow .arrow{color:var(--ink-3); font-size:12px}
+  .metric .n.flow .before{color:var(--ink-3); text-decoration:line-through; text-decoration-color:var(--line-2)}
+  /* Tier 2: danger zone */
+  .danger-zone{margin-top:16px; border:1px solid var(--edge-red); background:var(--red-soft);
+    border-radius:9px; padding:12px 14px}
+  .danger-zone .dz-label{font-size:11px; font-weight:700; letter-spacing:.04em;
+    text-transform:uppercase; color:var(--red); margin-bottom:8px}
+  .danger-zone .dz-row{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .danger-zone .dz-text{font-size:12.5px; color:var(--ink-2); line-height:1.4}
+  .switch[title]{cursor:pointer}
+  .caps .k[title]{cursor:help; border-bottom:1px dotted var(--line-2); display:inline-block}
 
   .activity{margin-top:26px}
   .activity h3{font-family:var(--serif); font-weight:600; font-size:14px; margin:0 0 10px;
     color:var(--ink-2)}
-  #log{border:1px solid var(--line); border-radius:9px; background:#fff; overflow:hidden}
+  #log{border:1px solid var(--line); border-radius:9px; background:var(--field); overflow:hidden}
   #log .ln{display:flex; gap:12px; padding:7px 14px; font-size:12.5px; border-bottom:1px solid var(--line)}
   #log .ln:last-child{border-bottom:none}
   #log .t{color:var(--ink-3); font-family:var(--mono); flex:0 0 auto}
@@ -127,12 +194,35 @@
   #log .m.ok{color:var(--green)} #log .m.err{color:var(--red)} #log .m.warn{color:var(--amber)}
 
   #toasts{position:fixed; right:20px; bottom:20px; display:flex; flex-direction:column; gap:9px; z-index:50}
-  .toast{background:#fff; border:1px solid var(--line-2); border-left:3px solid var(--accent);
+  .toast{background:var(--field); border:1px solid var(--line-2); border-left:3px solid var(--accent);
     padding:11px 14px; border-radius:8px; font-size:13px; min-width:210px; max-width:330px;
     box-shadow:0 8px 24px rgba(30,28,25,.12); animation:rise .2s ease}
   .toast.err{border-left-color:var(--red)} .toast.warn{border-left-color:var(--amber)}
   @keyframes rise{from{opacity:0;transform:translateY(6px)}}
+
+  /* --- Tier 1: modal system + busy spinner --- */
+  #modal-overlay{position:fixed; inset:0; background:rgba(30,28,25,.34);
+    display:none; align-items:center; justify-content:center; z-index:80; padding:20px}
+  #modal-overlay.show{display:flex}
+  .modal{background:var(--card); border:1px solid var(--line-2); border-radius:12px;
+    width:100%; max-width:460px; box-shadow:0 18px 50px rgba(30,28,25,.22);
+    animation:rise .18s ease; overflow:hidden}
+  .modal-head{font-family:var(--serif); font-weight:600; font-size:16px;
+    padding:16px 18px 12px; border-bottom:1px solid var(--line); word-break:break-all}
+  .modal-body{padding:16px 18px}
+  .modal-msg{margin:0; color:var(--ink-2); font-size:13.5px; line-height:1.5}
+  .modal-note{font-size:12px; color:var(--ink-3); font-family:var(--mono); margin-bottom:8px}
+  .modal-pre{margin:0; max-height:340px; overflow:auto; background:var(--card-2);
+    border:1px solid var(--line); border-radius:8px; padding:12px 13px; font-family:var(--mono);
+    font-size:12.5px; white-space:pre-wrap; word-break:break-word; color:var(--ink)}
+  .modal-foot{display:flex; justify-content:flex-end; gap:9px; padding:0 18px 16px}
+  .spin{display:inline-block; width:12px; height:12px; margin-right:7px; vertical-align:-1px;
+    border:2px solid currentColor; border-right-color:transparent; border-radius:50%;
+    animation:spin .6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  button:disabled{opacity:.6; cursor:default}
 </style>
+<script>try{var _t=localStorage.getItem('phantom-theme');if(_t&&_t!=='auto')document.documentElement.setAttribute('data-theme',_t);}catch(e){}</script>
 </head>
 <body>
 <div class="wrap">
@@ -143,6 +233,8 @@
       <span class="tag">encrypted in-memory filesystem</span>
     </div>
     <div class="status" id="status"></div>
+    <button id="demo-btn" class="theme-btn" onclick="startDemo()" title="Run a guided walkthrough of the whole system">▶ Guided demo</button>
+    <button id="theme-btn" class="theme-btn" onclick="cycleTheme()" title="Switch theme: Auto follows your device, or force Light / Dark">Auto</button>
   </header>
 
   <div class="grid">
@@ -154,15 +246,15 @@
       <div class="in">
         <div class="fieldset">
           <label class="lbl">Path</label>
-          <input id="f-path" type="text" placeholder="/reports/mission.txt" spellcheck="false">
+          <input id="f-path" type="text" placeholder="/reports/mission.txt" spellcheck="false" title="Path inside the in-memory filesystem (not your PC). Parent folders are created automatically.">
         </div>
         <div class="fieldset">
           <label class="lbl">Contents</label>
           <textarea id="f-content" placeholder="Type the file contents…"></textarea>
         </div>
         <div class="row" style="margin-top:12px">
-          <button class="primary" onclick="writeFile()">Create file</button>
-          <button onclick="mkdirPrompt()">New folder</button>
+          <button class="primary" onclick="writeFile(this)" title="Save this file into the in-memory filesystem">Create file</button>
+          <button onclick="mkdirPrompt()" title="Create an empty folder in the in-memory filesystem">New folder</button>
         </div>
         <div style="margin-top:18px">
           <label class="lbl">Contents of memory</label>
@@ -178,14 +270,18 @@
           <p>Anti-forensic safeguards for data held in RAM.</p>
         </div>
         <div class="in">
-          <div class="guardrow">
-            <div class="switch">
-              <div class="track" id="sec-track" onclick="toggleSecure()"><div class="knob"></div></div>
-              <div><div class="st" id="sec-label">Off</div><div class="sub">Secure mode</div></div>
-            </div>
-            <button class="danger" onclick="panic()">Emergency wipe</button>
+          <div class="switch" title="Master switch — turns on memory locking, core-dump protection, secure delete, and the emergency wipe signal">
+            <div class="track" id="sec-track" onclick="toggleSecure()"><div class="knob"></div></div>
+            <div><div class="st" id="sec-label">Off</div><div class="sub" id="sec-sub">Secure mode</div></div>
           </div>
           <div class="caps" id="caps"></div>
+          <div class="danger-zone">
+            <div class="dz-label">Danger zone</div>
+            <div class="dz-row">
+              <div class="dz-text">Zero all file data in RAM. This cannot be undone.</div>
+              <button class="danger" onclick="panic()" title="Immediately overwrite and erase every file held in memory">Emergency wipe</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -195,20 +291,24 @@
           <p>Encrypt the filesystem and hide it inside an ordinary image.</p>
         </div>
         <div class="in">
-          <div class="fieldset">
-            <label class="lbl">Carrier image</label>
-            <div class="row">
-              <select id="carrier"></select>
-              <button onclick="makeCarrier()">Generate</button>
+          <div id="conceal-lock" class="locked-note">Create a file first — the carrier image and passphrase stay hidden until there is data to conceal.</div>
+          <div id="hide-block" style="display:none">
+            <div class="fieldset">
+              <label class="lbl">Carrier image</label>
+              <div class="row">
+                <select id="carrier" onchange="syncHideBtn()" title="The innocent-looking image that will carry your hidden filesystem"></select>
+                <button onclick="makeCarrier()" title="Generate a fresh carrier image to hide data inside">Generate</button>
+              </div>
             </div>
           </div>
-          <div class="fieldset">
+          <div id="pass-block" class="fieldset" style="display:none">
             <label class="lbl">Passphrase</label>
-            <input id="pass" type="password" placeholder="passphrase" value="demo-key">
+            <input id="pass" type="password" name="phantom-passphrase" placeholder="passphrase" value="" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" title="Encryption key — the same phrase is required to recover the hidden data">
           </div>
-          <div class="row" style="margin-top:12px">
-            <button class="primary" onclick="hide()">Encrypt &amp; hide</button>
-            <button onclick="recover()">Recover</button>
+          <div id="recover-hint" class="locked-note" style="display:none; text-align:left; padding:10px 2px 0">Your files were wiped from memory. Enter the passphrase you used and click Recover to restore them from the hidden image.</div>
+          <div id="action-row" class="row" style="display:none; margin-top:12px">
+            <button id="btn-hide" class="primary" onclick="hide(this)" style="display:none" disabled title="Generate and select a carrier image first">Encrypt &amp; hide</button>
+            <button id="btn-recover" onclick="recover(this)" style="display:none" title="Rebuild the filesystem from the stego image using the passphrase">Recover</button>
           </div>
           <div id="result"></div>
         </div>
@@ -219,6 +319,19 @@
   <div class="activity">
     <h3>Activity</h3>
     <div id="log"></div>
+  </div>
+</div>
+<div id="modal-overlay" aria-hidden="true"></div>
+<div id="demo-ov" class="demo-ov" aria-hidden="true">
+  <div class="demo-box" role="dialog" aria-modal="false">
+    <div class="demo-step" id="demo-step"></div>
+    <div class="demo-title" id="demo-title"></div>
+    <div class="demo-text" id="demo-text"></div>
+    <div class="demo-prog"><span id="demo-prog"></span></div>
+    <div class="demo-actions">
+      <button onclick="demoExit()">Exit</button>
+      <button class="primary" id="demo-next" onclick="demoNext()">Start</button>
+    </div>
   </div>
 </div>
 <div id="toasts"></div>
@@ -246,24 +359,221 @@ function toast(msg, kind=''){
   $('#toasts').appendChild(t); setTimeout(()=>{t.style.opacity=0; setTimeout(()=>t.remove(),300);},2600);
 }
 
+/* ---- Tier 1: modal system, busy state, clipboard ---- */
+let lastState=null;
+let _autoDisabling=false;
+let _prevCanHide=false;
+let _resetCarrier=false;
+let _hasGenerated=false;  // true only after the Generate button is used this session
+function syncHideBtn(){
+  const b=document.getElementById('btn-hide'), sel=document.getElementById('carrier');
+  if(!b||!sel) return;
+  const ready = _hasGenerated && !!sel.value;   // must click Generate this session, then select
+  b.disabled=!ready;
+  b.title = ready ? 'Encrypt the whole filesystem and embed it inside the carrier image'
+          : (!_hasGenerated ? 'Generate a carrier image first' : 'Select the carrier image first');
+}
+function _curTheme(){ try{ return localStorage.getItem('phantom-theme')||'auto'; }catch(_){ return 'auto'; } }
+function applyTheme(t){ const r=document.documentElement; if(t==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',t); const b=document.getElementById('theme-btn'); if(b) b.textContent=t.charAt(0).toUpperCase()+t.slice(1); }
+function cycleTheme(){ const o=['auto','light','dark']; const n=o[(o.indexOf(_curTheme())+1)%o.length]; try{ localStorage.setItem('phantom-theme',n); }catch(_){ } applyTheme(n); }
+applyTheme(_curTheme());
+console.log('PhantomFS UI build: hide-gate-v9 (generate-required)');
+
+/* ---- Tier 3: Guided demo ---- */
+const DEMO_KEY='demo-key-2026';
+const DEMO=[
+  {title:'Welcome', sel:null,
+   text:'This guided tour runs the whole PhantomFS story end to end: create a file in RAM, protect it, hide it inside an ordinary image, wipe it from memory, then recover it. Click Start.'},
+  {title:'Create a file in memory', sel:'#f-path',
+   text:'We add a file that lives only in RAM — nothing is written to disk.',
+   run:async()=>{ $('#f-path').value='/reports/mission.txt'; $('#f-content').value='TOP SECRET — launch codes 4471'; await writeFile(); }},
+  {title:'Turn on protection', sel:'#sec-track',
+   text:'Secure mode locks the data into RAM, blocks swap and core dumps, and arms secure-wipe. Watch the four safeguards go active.',
+   run:async()=>{ if(lastState && !lastState.secure) await toggleSecure(); }},
+  {title:'Generate a carrier image', sel:'#carrier',
+   text:'We create an ordinary-looking PNG that will secretly carry the encrypted filesystem.',
+   run:async()=>{ await makeCarrier(); }},
+  {title:'Choose the image and key', sel:'#pass',
+   text:'Select the carrier image and set the encryption passphrase.',
+   run:async()=>{ const sel=$('#carrier'); if(sel.options.length>1) sel.value=sel.options[sel.options.length-1].value; syncHideBtn(); $('#pass').value=DEMO_KEY; }},
+  {title:'Encrypt & hide', sel:'#btn-hide',
+   text:'The whole filesystem is encrypted and embedded into the image. Notice the high PSNR (the image looks identical) and the chi² detection dropping toward zero.',
+   run:async()=>{ await hide($('#btn-hide')); }},
+  {title:'Emergency wipe', sel:'.danger-zone',
+   text:'Now we destroy everything in RAM — as if the machine were seized. The files vanish from memory and all on-screen details are cleared.',
+   run:async()=>{ try{ await api('/api/panic',{method:'POST',body:'{}'}); log('emergency wipe (guided demo)','err'); }catch(e){} await refresh(); }},
+  {title:'Recover from the image', sel:'#btn-recover',
+   text:'The files were gone from RAM — but hidden inside the image. With the passphrase, they come back.',
+   run:async()=>{ $('#pass').value=DEMO_KEY; await recover($('#btn-recover')); }},
+  {title:'Complete', sel:'#tree',
+   text:'Full cycle done: created \u2192 protected \u2192 concealed \u2192 wiped \u2192 recovered. That is the entire PhantomFS story.'},
+];
+let _demoI=-1;
+function _demoClearHl(){ document.querySelectorAll('.demo-hl').forEach(e=>e.classList.remove('demo-hl')); }
+function startDemo(){ _demoI=-1; const ov=document.getElementById('demo-ov'); ov.classList.add('show'); ov.setAttribute('aria-hidden','false'); demoNext(); }
+function demoExit(){ const ov=document.getElementById('demo-ov'); ov.classList.remove('show'); ov.setAttribute('aria-hidden','true'); _demoClearHl(); }
+async function demoNext(){
+  _demoI++;
+  if(_demoI>=DEMO.length){ demoExit(); return; }
+  const step=DEMO[_demoI], last=_demoI===DEMO.length-1;
+  _demoClearHl();
+  document.getElementById('demo-step').textContent = _demoI===0?'Guided demo':(last?'Complete':('Step '+_demoI+' of '+(DEMO.length-2)));
+  document.getElementById('demo-title').textContent = step.title;
+  document.getElementById('demo-text').textContent = step.text;
+  document.getElementById('demo-prog').style.width = Math.round(_demoI/(DEMO.length-1)*100)+'%';
+  const nb=document.getElementById('demo-next');
+  nb.textContent = _demoI===0?'Start':(last?'Finish':'Next \u25b6');
+  if(step.sel){ const el=$(step.sel); if(el){ el.classList.add('demo-hl'); try{ el.scrollIntoView({behavior:'smooth',block:'center'}); }catch(_){} } }
+  if(step.run){ nb.disabled=true; try{ await step.run(); }catch(e){ log('demo step: '+e.message,'warn'); } nb.disabled=false; }
+}
+window.addEventListener('load',()=>{ const _p=document.getElementById('pass'); if(_p) _p.value=''; });
+let _modalResolve=null;
+function _overlay(){ return document.getElementById('modal-overlay'); }
+function closeModal(result){
+  const ov=_overlay(); if(!ov) return;
+  ov.classList.remove('show'); ov.setAttribute('aria-hidden','true'); ov.innerHTML='';
+  const r=_modalResolve; _modalResolve=null;
+  if(r) r(result);
+}
+function openModal({title, bodyHTML, actions}){
+  const ov=_overlay();
+  const box=document.createElement('div'); box.className='modal';
+  box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true');
+  const head=document.createElement('div'); head.className='modal-head'; head.textContent=title;
+  const body=document.createElement('div'); body.className='modal-body'; body.innerHTML=bodyHTML;
+  const foot=document.createElement('div'); foot.className='modal-foot';
+  (actions||[]).forEach(a=>{
+    const b=document.createElement('button');
+    if(a.kind) b.className=a.kind;
+    if(a.id) b.id=a.id;
+    b.dataset.act=a.act||'';
+    b.textContent=a.label;
+    b.onclick=a.onClick;
+    foot.appendChild(b);
+  });
+  box.appendChild(head); box.appendChild(body); box.appendChild(foot);
+  ov.innerHTML=''; ov.appendChild(box);
+  ov.classList.add('show'); ov.setAttribute('aria-hidden','false');
+  return box;
+}
+function confirmModal(message, {danger=false, okLabel='Confirm'}={}){
+  return new Promise(res=>{
+    _modalResolve=res;
+    openModal({
+      title: danger?'Please confirm':'Confirm',
+      bodyHTML:'<p class="modal-msg"></p>',
+      actions:[
+        {label:'Cancel', act:'cancel', onClick:()=>closeModal(false)},
+        {label:okLabel, kind:danger?'danger':'primary', act:'ok', id:'modal-ok', onClick:()=>closeModal(true)}
+      ]
+    });
+    _overlay().querySelector('.modal-msg').textContent=message;
+    const ok=document.getElementById('modal-ok'); if(ok) ok.focus();
+  });
+}
+function promptModal({title, label, placeholder='', value=''}){
+  return new Promise(res=>{
+    _modalResolve=res;
+    openModal({
+      title,
+      bodyHTML:'<label class="lbl" id="modal-input-lbl"></label>'+
+               '<input id="modal-input" type="text" spellcheck="false">',
+      actions:[
+        {label:'Cancel', act:'cancel', onClick:()=>closeModal(null)},
+        {label:'Create', kind:'primary', act:'ok', onClick:()=>{
+          const el=document.getElementById('modal-input');
+          closeModal((el && el.value.trim()) || null);
+        }}
+      ]
+    });
+    _overlay().querySelector('#modal-input-lbl').textContent=label;
+    const inp=document.getElementById('modal-input');
+    if(inp){
+      inp.placeholder=placeholder; inp.value=value; inp.focus();
+      try{ inp.select(); }catch(_){}
+      inp.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){ e.preventDefault(); closeModal(inp.value.trim()||null); }
+      });
+    }
+  });
+}
+async function copyText(text){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text); toast('Copied to clipboard'); return;
+    }
+    throw new Error('no clipboard api');
+  }catch(_){
+    try{
+      const ta=document.createElement('textarea'); ta.value=text;
+      ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      document.execCommand('copy'); ta.remove(); toast('Copied to clipboard');
+    }catch(__){ toast('Copy not supported here','warn'); }
+  }
+}
+function viewModal(path, j){
+  openModal({
+    title: path,
+    bodyHTML: (j.binary?'<div class="modal-note"></div>':'')+'<pre id="modal-content" class="modal-pre"></pre>',
+    actions:[
+      {label:'Copy', act:'copy', onClick:()=>copyText(j.content)},
+      {label:'Close', kind:'primary', act:'close', onClick:()=>closeModal()}
+    ]
+  });
+  if(j.binary){ _overlay().querySelector('.modal-note').textContent='binary · '+j.size+' bytes (shown as hex)'; }
+  const pre=document.getElementById('modal-content'); if(pre) pre.textContent=j.content;
+}
+async function withBusy(btn, busyLabel, fn){
+  if(!btn) return await fn();
+  const orig=btn.innerHTML; btn.disabled=true;
+  const span=document.createElement('span'); span.className='spin';
+  btn.textContent=busyLabel; btn.insertBefore(span, btn.firstChild);
+  try{ return await fn(); }
+  finally{ btn.disabled=false; btn.innerHTML=orig; }
+}
+
 const icoFile='<svg class="ic" viewBox="0 0 16 16" fill="none"><path d="M4 1.5h5L13 5v9.5H4z" stroke="currentColor" stroke-width="1.2"/><path d="M9 1.5V5h4" stroke="currentColor" stroke-width="1.2"/></svg>';
 const icoDir ='<svg class="ic" viewBox="0 0 16 16" fill="none"><path d="M1.5 4h4l1.4 1.6H14.5v8H1.5z" stroke="currentColor" stroke-width="1.2"/></svg>';
 
 async function refresh(){ try{ render(await api('/api/state')); }catch(e){ log('state: '+e.message,'err'); } }
 
 function render(s){
+  lastState=s;
   $('#status').innerHTML =
-    `Guard <b class="${s.secure?'g-on':'g-off'}">${s.secure?'On':'Off'}</b> · `+
-    `<b>${s.files}</b> file${s.files===1?'':'s'} · <b>${fmt(s.bytes)}</b> in memory`;
+    `<span class="pill ${s.secure?'locked':'unlocked'}" title="${s.secure?'Secure mode is on — data is locked in RAM':'Secure mode is off'}"><span class="dot"></span>${s.secure?'Secured':'Unsecured'}</span> &middot; `+
+    `<b>${s.files}</b> file${s.files===1?'':'s'} &middot; <b>${fmt(s.bytes)}</b> in memory`;
 
-  $('#sec-track').className='track'+(s.secure?' on':'');
+  const canSecure=s.files>0;
+  const canRecover=(!canSecure)&&!!s.last_stego;  // only after an emergency wipe (no files but an image exists)
+  const showPanel=canSecure||canRecover;
+  $('#conceal-lock').style.display = showPanel?'none':'';
+  $('#hide-block').style.display   = canSecure?'':'none';
+  $('#pass-block').style.display   = showPanel?'':'none';
+  $('#action-row').style.display   = showPanel?'':'none';
+  $('#btn-hide').style.display     = canSecure?'':'none';
+  $('#btn-recover').style.display  = canRecover?'':'none';
+  $('#recover-hint').style.display = canRecover?'':'none';
+  // After a wipe (no files), clear the hide results — metrics and carrier/stego images must not linger.
+  if(!canSecure){ const _r=$('#result'); if(_r) _r.innerHTML=''; }
+  // Fresh session: when files first appear (or are emptied), reset carrier choice and passphrase to defaults.
+  if(canSecure!==_prevCanHide){ $('#pass').value=''; _resetCarrier=true; _hasGenerated=false; _prevCanHide=canSecure; }
+  $('#sec-track').className='track'+(s.secure?' on':'')+(canSecure?'':' disabled');
   $('#sec-label').textContent=s.secure?'On':'Off';
-  const cap=(name,on)=>`<div class="k">${name}</div><div class="v ${on?'on':''}"><span class="badge">${on?'active':'inactive'}</span></div>`;
+  $('#sec-sub').textContent=canSecure?'Secure mode':'Add a file to enable';
+  // No data means nothing to protect: if guard is somehow on with 0 files, turn it off.
+  if(!canSecure && s.secure && !_autoDisabling){
+    _autoDisabling=true;
+    api('/api/secure',{method:'POST',body:JSON.stringify({enabled:false})})
+      .then(()=>{_autoDisabling=false; log('protection auto-disabled — no files to protect','warn'); refresh();})
+      .catch(()=>{_autoDisabling=false;});
+  }
+  const cap=(name,on,tip)=>`<div class="k"><span${tip?' title="'+tip+'"':''}>${name}</span></div><div class="v ${on?'on':''}"><span class="badge">${on?'active':'inactive'}</span></div>`;
   $('#caps').innerHTML =
-    cap('Memory lock (mlock)',s.secure)+
-    cap('Core dumps disabled',s.secure)+
-    cap('Secure wipe on delete',s.secure)+
-    cap('Emergency (SIGUSR1) wipe',s.secure)+
+    cap('Memory lock (mlock)',s.secure,'Locks pages in RAM so the OS cannot swap your data out to disk')+
+    cap('Core dumps disabled',s.secure,'Prevents a crash from writing a memory image to disk')+
+    cap('Secure wipe on delete',s.secure,'Overwrites file bytes before freeing them, so deleted data cannot be recovered')+
+    cap('Emergency (SIGUSR1) wipe',s.secure,'Lets the filesystem be wiped instantly via an OS signal from outside the app')+
     `<div class="k">mlock failures</div><div class="v">${s.mlock_failures}</div>`;
 
   const t=$('#tree');
@@ -272,62 +582,77 @@ function render(s){
     t.innerHTML=s.tree.map(n=>{
       const pad='style="padding-left:'+(9+n.depth*17)+'px"';
       const sz=n.is_dir?'':`<span class="sz">${fmt(n.size)}</span>`;
-      const view=n.is_dir?'':`<span class="lk" onclick="viewFile('${esc(n.path)}')">view</span>`;
+      const view=n.is_dir?'':`<span class="lk" title="View this file's contents" onclick="viewFile('${esc(n.path)}')">view</span>`;
       return `<div class="tnode ${n.is_dir?'dir':''}" ${pad}>${n.is_dir?icoDir:icoFile}`+
         `<span class="nm">${esc(n.name)}</span>${sz}`+
-        `<span class="acts">${view}<span class="lk rm" onclick="del('${esc(n.path)}')">delete</span></span></div>`;
+        `<span class="acts">${view}<span class="lk rm" title="Delete this file from memory" onclick="del('${esc(n.path)}')">delete</span></span></div>`;
     }).join('');
   }
 
-  const sel=$('#carrier'), cur=sel.value;
-  sel.innerHTML=s.carriers.map(c=>`<option>${esc(c)}</option>`).join('')||'<option value="">— generate a carrier —</option>';
-  if(s.carriers.includes(cur)) sel.value=cur;
+  const sel=$('#carrier'), cur=_resetCarrier?'':sel.value;
+  sel.innerHTML='<option value="">— Select a carrier image —</option>'+s.carriers.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value = s.carriers.includes(cur) ? cur : '';
+  _resetCarrier=false;
+  syncHideBtn();
 }
 
-async function writeFile(){
+async function writeFile(btn){
   const path=$('#f-path').value.trim();
   if(!path){ toast('Enter a file path','warn'); return; }
-  try{ await api('/api/write',{method:'POST',body:JSON.stringify({path,content:$('#f-content').value})});
+  try{ await withBusy(btn,'Saving…',()=>api('/api/write',{method:'POST',body:JSON.stringify({path,content:$('#f-content').value})}));
     log('created '+path); $('#f-content').value=''; refresh();
   }catch(e){ toast(e.message,'err'); log('create: '+e.message,'err'); }
 }
 async function mkdirPrompt(){
-  const p=prompt('Folder path','/reports'); if(!p) return;
-  try{ await api('/api/mkdir',{method:'POST',body:JSON.stringify({path:p.trim()})});
+  const p=await promptModal({title:'New folder', label:'Folder path', placeholder:'/reports', value:'/reports'});
+  if(!p) return;
+  try{ await api('/api/mkdir',{method:'POST',body:JSON.stringify({path:p})});
     log('folder '+p); refresh(); }catch(e){ toast(e.message,'err'); }
 }
 async function del(path){
+  const secure=$('#sec-track').classList.contains('on');
+  const ok=await confirmModal(
+    'Delete '+path+'? This '+(secure?'securely wipes it from memory':'removes it from memory')+' and cannot be undone.',
+    {danger:true, okLabel:'Delete'});
+  if(!ok) return;
   try{ await api('/api/delete',{method:'POST',body:JSON.stringify({path})});
-    log('deleted '+path+($('#sec-track').classList.contains('on')?' (securely wiped)':''),'warn'); refresh();
+    log('deleted '+path+(secure?' (securely wiped)':''),'warn'); refresh();
   }catch(e){ toast(e.message,'err'); }
 }
 async function viewFile(path){
   try{ const j=await api('/api/read?path='+encodeURIComponent(path));
-    alert(path+'\n\n'+(j.binary?'[binary '+j.size+' bytes]\n':'')+j.content); }
+    viewModal(path, j); }
   catch(e){ toast(e.message,'err'); }
 }
 async function toggleSecure(){
   const on=!$('#sec-track').classList.contains('on');
+  if(on && (!lastState || lastState.files===0)){ toast('Add a file before turning on protection','warn'); return; }
   try{ await api('/api/secure',{method:'POST',body:JSON.stringify({enabled:on})});
     log('protection '+(on?'enabled':'disabled'),on?'ok':'warn'); refresh();
   }catch(e){ toast(e.message,'err'); }
 }
 async function panic(){
-  if(!confirm('Emergency wipe — zero all file data in RAM. Continue?')) return;
+  await refresh();
+  const n=lastState?lastState.files:0;
+  const ok=await confirmModal(
+    'Emergency wipe — zero '+n+' file'+(n===1?'':'s')+' of data in RAM. This cannot be undone.',
+    {danger:true, okLabel:'Wipe now'});
+  if(!ok) return;
   try{ const j=await api('/api/panic',{method:'POST',body:'{}'});
     log('emergency wipe — '+j.wiped+' buffer(s) zeroed','err'); toast('Memory wiped','warn'); refresh();
   }catch(e){ toast(e.message,'err'); }
 }
 async function makeCarrier(){
   try{ await api('/api/make_carrier',{method:'POST',body:JSON.stringify({name:'carrier'+Date.now()%1000+'.png'})});
-    log('generated a carrier image'); refresh(); }catch(e){ toast(e.message,'err'); }
+    _hasGenerated=true; log('generated a carrier image'); refresh(); }catch(e){ toast(e.message,'err'); }
 }
-async function hide(){
+async function hide(btn){
   const carrier=$('#carrier').value, passphrase=$('#pass').value;
-  if(!carrier){ toast('Generate a carrier first','warn'); return; }
+  if(!_hasGenerated){ toast('Generate a carrier image first','warn'); return; }
+  if(!carrier){ toast('Select the carrier image first','warn'); return; }
   if(!passphrase){ toast('Enter a passphrase','warn'); return; }
   try{
-    const j=await api('/api/hide',{method:'POST',body:JSON.stringify({carrier,passphrase})});
+    const j=await withBusy(btn,'Concealing…',()=>api('/api/hide',{method:'POST',body:JSON.stringify({carrier,passphrase})}));
     const m=j.metrics, leak=m.plaintext_leak.length;
     log('hid filesystem in '+carrier+' — '+m.payload_bytes+' B, PSNR '+m.psnr_db+' dB','ok');
     $('#result').innerHTML=
@@ -335,21 +660,26 @@ async function hide(){
         <div class="metric"><div class="n">${m.payload_bytes} B</div><div class="l">Payload hidden</div></div>
         <div class="metric"><div class="n">${(m.capacity_bytes/1024|0)} KB</div><div class="l">Capacity</div></div>
         <div class="metric"><div class="n good">${m.psnr_db}</div><div class="l">PSNR (dB)</div></div>
-        <div class="metric"><div class="n ${m.detect_after<0.5?'good':'warn'}">${m.detect_after}</div><div class="l">Detection (chi²)</div></div>
+        <div class="metric"><div class="n flow"><span class="before">${m.detect_before}</span><span class="arrow">&rarr;</span><span class="${m.detect_after<0.5?'good':'warn'}">${m.detect_after}</span></div><div class="l">Detection (chi²) before &rarr; after</div></div>
       </div>
       <div class="imgs">
         <figure><img src="/api/image?kind=carrier&name=${encodeURIComponent(carrier)}&t=${Date.now()}"><figcaption>Original image</figcaption></figure>
         <figure><img src="/api/image?kind=vault&name=${encodeURIComponent(j.stego)}&t=${Date.now()}"><figcaption>After hiding data</figcaption></figure>
       </div>
       <div class="verdict ${leak?'bad':''}">${leak?('Plaintext leak in '+leak+' file(s)'):'Forensic scan: no plaintext found in the image. Data is encrypted and concealed.'}</div>`;
-    toast('Filesystem concealed in image');
+    toast('Filesystem concealed in image'); refresh();
   }catch(e){ toast(e.message,'err'); log('hide: '+e.message,'err'); }
 }
-async function recover(){
-  try{ const j=await api('/api/recover',{method:'POST',body:JSON.stringify({passphrase:$('#pass').value})});
+async function recover(btn){
+  try{ const j=await withBusy(btn,'Recovering…',()=>api('/api/recover',{method:'POST',body:JSON.stringify({passphrase:$('#pass').value})}));
     log('recovered '+j.entries+' entrie(s) from the image','ok'); toast('Filesystem recovered'); render(j);
   }catch(e){ toast(e.message,'err'); log('recover: '+e.message,'warn'); }
 }
+
+_overlay().addEventListener('click', e=>{ if(e.target.id==='modal-overlay') closeModal(false); });
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && _overlay().classList.contains('show')) closeModal(false);
+});
 
 log('ready');
 refresh();
